@@ -1,0 +1,722 @@
+/*
+NAME: DASHITA A/P GAUTHAMAN
+*/
+
+#include <GL/glut.h>
+#include <math.h>
+
+#define PI 3.1415926
+float cloudOffset = -1.5f;
+float sparkle = 0.0f;
+float flagWave = 0.0f;
+
+// GL_POLYGON    - draws a filled shape with many vertices
+// GL_QUADS      - draws a quadrilateral shape using 4 vertices
+// GL_TRIANGLES  - draws triangles
+// GL_LINES      - draws line 
+// GL_LINE_LOOP  - draws a closed loop shape
+// GL_QUAD_STRIP - draws connected rectangles
+// GLUT_DOUBLE   - enables double buffering (smooth rendering)
+// GLUT_RGB      - uses RGB color mode
+
+// BASIC SHAPES FUNCTION - draws a filled ellipse (circle) using parametric equation
+void circle(float cx, float cy, float rx, float ry)
+{
+    glBegin(GL_POLYGON);
+    for (int i = 0; i < 360; i++)
+    {
+        float angle = i * PI / 180.0f;
+        glVertex2f(cx + rx * cos(angle), cy + ry * sin(angle));
+    }
+    glEnd();
+}
+
+// TEXT FUNCTION - renders text on screen using GLUT bitmap fonts
+void drawText(float x, float y, void* font, const char* text)
+{
+    glRasterPos2f(x, y);
+    for (int i = 0; text[i] != '\0'; i++)
+    {
+        glutBitmapCharacter(font, text[i]);
+    }
+}
+
+// BACKGROUND FUNCTION (SKY + GROUND)
+void sky()
+{
+    // upper deep navy sky
+    glBegin(GL_QUADS);
+    glColor3f(0.02f, 0.05f, 0.18f);
+    glVertex2f(-1.0f, 1.0f);
+    glVertex2f(1.0f, 1.0f);
+
+    glColor3f(0.08f, 0.20f, 0.45f);
+    glVertex2f(1.0f, 0.45f);
+    glVertex2f(-1.0f, 0.45f);
+    glEnd();
+
+    // middle blue glow
+    glBegin(GL_QUADS);
+    glColor3f(0.08f, 0.20f, 0.45f);
+    glVertex2f(-1.0f, 0.45f);
+    glVertex2f(1.0f, 0.45f);
+
+    glColor3f(0.35f, 0.65f, 0.90f);
+    glVertex2f(1.0f, 0.00f);
+    glVertex2f(-1.0f, 0.00f);
+    glEnd();
+
+    // orange sunset band near horizon
+    glBegin(GL_QUADS);
+    glColor3f(0.35f, 0.65f, 0.90f);
+    glVertex2f(-1.0f, 0.00f);
+    glVertex2f(1.0f, 0.00f);
+
+    glColor3f(1.00f, 0.65f, 0.35f);
+    glVertex2f(1.0f, -0.08f);
+    glVertex2f(-1.0f, -0.08f);
+    glEnd();
+
+    // thin pale glow right above buildings
+    glBegin(GL_QUADS);
+    glColor3f(1.00f, 0.65f, 0.35f);
+    glVertex2f(-1.0f, -0.08f);
+    glVertex2f(1.0f, -0.08f);
+
+    glColor3f(1.00f, 0.82f, 0.55f);
+    glVertex2f(1.0f, -0.16f);
+    glVertex2f(-1.0f, -0.16f);
+    glEnd();
+}
+
+void ground()
+{
+    glBegin(GL_QUADS);
+    glColor3f(0.10f, 0.20f, 0.38f);
+    glVertex2f(-1.0f, -0.48f);
+    glVertex2f(1.0f, -0.48f);
+
+    glColor3f(0.03f, 0.06f, 0.14f);
+    glVertex2f(1.0f, -1.0f);
+    glVertex2f(-1.0f, -1.0f);
+    glEnd();
+}
+
+// CLOUDS FUNCTION
+void cloud(float x, float y, float s)
+{
+    glColor3f(0.78f, 0.82f, 0.88f);
+    circle(x, y, 0.10f * s, 0.06f * s);
+    circle(x + 0.08f * s, y + 0.03f * s, 0.09f * s, 0.06f * s);
+    circle(x + 0.16f * s, y, 0.10f * s, 0.06f * s);
+    circle(x + 0.05f * s, y - 0.02f * s, 0.10f * s, 0.05f * s);
+    circle(x + 0.12f * s, y - 0.02f * s, 0.10f * s, 0.05f * s);
+}
+
+// ANIMATION FUNCTION
+void animate()
+{
+    // speed of cloud
+    cloudOffset += 0.0008f;
+
+    if (cloudOffset > 1.5f)
+        cloudOffset = -1.5f;
+
+    // speed of twinkle
+    sparkle += 0.05f;
+
+    // speed of flag wave
+    flagWave += 0.05f;
+
+    glutPostRedisplay();
+}
+
+// FIREWORKS FUNCTION
+void firework(float cx, float cy, float r, float red, float green, float blue)
+{
+    float brightness = (sin(sparkle) + 1.0f) / 2.0f;  // 0 → 1
+
+    glColor3f(0.7f + 0.3f * brightness,
+        0.8f + 0.2f * brightness,
+        1.0f);
+    glBegin(GL_LINES);
+    for (int i = 0; i < 16; i++)
+    {
+        float angle = 2.0f * PI * i / 16.0f;
+        glVertex2f(cx, cy);
+        glVertex2f(cx + r * cos(angle), cy + r * sin(angle));
+    }
+    glEnd();
+
+    for (int i = 0; i < 10; i++)
+    {
+        glColor3f(1.0f, 0.95f, 0.40f);
+        float angle = 2.0f * PI * i / 10.0f;
+        circle(cx + (r + 0.02f) * cos(angle), cy + (r + 0.02f) * sin(angle), 0.006f, 0.006f);
+    }
+}
+
+// BANNER FUNCTION
+void banner()
+{
+    // main rectangle (red)
+    glBegin(GL_QUADS);
+    glColor3f(0.85f, 0.10f, 0.10f);
+    glVertex2f(-0.42f, 0.82f);
+    glVertex2f(0.42f, 0.82f);
+    glVertex2f(0.38f, 0.62f);
+    glVertex2f(-0.38f, 0.62f);
+    glEnd();
+
+    // side triangles
+    glBegin(GL_TRIANGLES);
+
+    // orange triangles
+    glColor3f(1.0f, 0.55f, 0.10f);
+    glVertex2f(-0.42f, 0.78f);
+    glVertex2f(-0.62f, 0.70f);
+    glVertex2f(-0.42f, 0.64f);
+
+    glColor3f(1.0f, 0.55f, 0.10f);
+    glVertex2f(0.42f, 0.78f);
+    glVertex2f(0.62f, 0.70f);
+    glVertex2f(0.42f, 0.64f);
+
+    // yellow triangles
+    glColor3f(1.0f, 0.85f, 0.10f);
+    glVertex2f(-0.62f, 0.70f);
+    glVertex2f(-0.72f, 0.75f);
+    glVertex2f(-0.68f, 0.60f);
+
+    glColor3f(1.0f, 0.85f, 0.10f);
+    glVertex2f(0.62f, 0.70f);
+    glVertex2f(0.72f, 0.75f);
+    glVertex2f(0.68f, 0.60f);
+
+    glEnd();
+
+    // double outline (yellow + orange)
+    glLineWidth(4.0f);
+
+    // yellow outline
+    glColor3f(1.0f, 0.85f, 0.10f);
+    glBegin(GL_LINE_LOOP);
+    glVertex2f(-0.40f, 0.80f);
+    glVertex2f(0.40f, 0.80f);
+    glVertex2f(0.36f, 0.64f);
+    glVertex2f(-0.36f, 0.64f);
+    glEnd();
+
+    // orange outline
+    glColor3f(1.0f, 0.55f, 0.10f);
+    glBegin(GL_LINE_LOOP);
+    glVertex2f(-0.395f, 0.795f);
+    glVertex2f(0.395f, 0.795f);
+    glVertex2f(0.355f, 0.645f);
+    glVertex2f(-0.355f, 0.645f);
+    glEnd();
+
+    // text: HAPPY LABOUR DAY!
+    glColor3f(1.0f, 1.0f, 1.0f);
+    drawText(-0.15f, 0.71f, GLUT_BITMAP_HELVETICA_18, "HAPPY LABOUR DAY!");
+}
+
+// BUILDINGS FUNCTION (buildingBlock + skyline)
+void buildingBlock(float x, float w, float h, float r, float g, float b)
+{
+    float baseY = -0.48f;
+    float topY = baseY + h;
+
+    glBegin(GL_QUADS);
+    glColor3f(r, g, b);
+    glVertex2f(x, baseY);
+    glVertex2f(x + w, baseY);
+    glColor3f(r * 0.85f, g * 0.85f, b * 0.90f);
+    glVertex2f(x + w, topY);
+    glVertex2f(x, topY);
+    glEnd();
+
+    // windows
+    glColor3f(0.82f, 0.92f, 0.98f);
+    float winW = w / 6.0f;
+    float winH = 0.03f;
+
+    for (float yy = baseY + 0.04f; yy < topY - 0.04f; yy += 0.06f)
+    {
+        for (float xx = x + 0.02f; xx < x + w - 0.03f; xx += winW + 0.015f)
+        {
+            glBegin(GL_QUADS);
+            glVertex2f(xx, yy);
+            glVertex2f(xx + winW, yy);
+            glVertex2f(xx + winW, yy + winH);
+            glVertex2f(xx, yy + winH);
+            glEnd();
+        }
+    }
+}
+
+void skyline()
+{
+    buildingBlock(-1.00f, 0.10f, 0.40f, 0.23f, 0.49f, 0.76f);
+    buildingBlock(-0.92f, 0.22f, 0.32f, 0.22f, 0.48f, 0.74f);
+    buildingBlock(-0.79f, 0.10f, 0.35f, 0.23f, 0.49f, 0.76f);
+    buildingBlock(-0.69f, 0.10f, 0.55f, 0.22f, 0.47f, 0.73f);
+    buildingBlock(-0.60f, 0.17f, 0.35f, 0.21f, 0.46f, 0.72f);
+    buildingBlock(-0.47f, 0.12f, 0.62f, 0.20f, 0.44f, 0.70f);
+    buildingBlock(-0.35f, 0.12f, 0.80f, 0.21f, 0.45f, 0.71f);
+    buildingBlock(-0.23f, 0.14f, 0.38f, 0.20f, 0.43f, 0.68f);
+    buildingBlock(-0.10f, 0.16f, 0.88f, 0.20f, 0.42f, 0.67f);
+    buildingBlock(0.06f, 0.12f, 0.38f, 0.22f, 0.46f, 0.72f);
+    buildingBlock(0.18f, 0.16f, 0.68f, 0.20f, 0.44f, 0.70f);
+    buildingBlock(0.34f, 0.14f, 0.38f, 0.20f, 0.43f, 0.68f);
+    buildingBlock(0.48f, 0.14f, 0.78f, 0.23f, 0.50f, 0.77f);
+    buildingBlock(0.60f, 0.17f, 0.36f, 0.22f, 0.48f, 0.76f);
+    buildingBlock(0.74f, 0.12f, 0.60f, 0.23f, 0.50f, 0.77f);
+    buildingBlock(0.85f, 0.17f, 0.40f, 0.22f, 0.48f, 0.74f);
+
+
+    glBegin(GL_LINE_STRIP);
+    for (int i = 0; i <= 100; i++)
+    {
+        float t = i / 100.0f;
+        float x = -0.52f + t * 0.14f;
+        float y = -0.12f - 0.16f * sin(t * PI);
+        glVertex2f(x, y);
+    }
+    glEnd();
+}
+
+// TOOLS (hammer + laptop + malaysianFlag + crane + suitcase + helmet)
+void hammer(float x, float y, float s)
+{
+    // handle
+    glBegin(GL_QUADS);
+    glColor3f(0.55f, 0.32f, 0.12f);
+    glVertex2f(x, y);
+    glVertex2f(x + 0.02f * s, y);
+    glVertex2f(x + 0.08f * s, y - 0.22f * s);
+    glVertex2f(x + 0.06f * s, y - 0.22f * s);
+    glEnd();
+
+    // head
+    glBegin(GL_QUADS);
+    glColor3f(0.85f, 0.87f, 0.90f);
+    glVertex2f(x - 0.05f * s, y + 0.02f * s);
+    glVertex2f(x + 0.06f * s, y + 0.02f * s);
+    glVertex2f(x + 0.06f * s, y - 0.03f * s);
+    glVertex2f(x - 0.05f * s, y - 0.03f * s);
+    glEnd();
+}
+
+void laptop(float x, float y, float s)
+{
+    // screen
+    glColor3f(0.75f, 0.83f, 0.93f);
+    glBegin(GL_QUADS);
+    glVertex2f(x, y);
+    glVertex2f(x + 0.12f * s, y);
+    glVertex2f(x + 0.12f * s, y - 0.09f * s);
+    glVertex2f(x, y - 0.09f * s);
+    glEnd();
+
+    // border
+    glColor3f(0.2f, 0.25f, 0.3f);
+    glBegin(GL_LINE_LOOP);
+    glVertex2f(x, y);
+    glVertex2f(x + 0.12f * s, y);
+    glVertex2f(x + 0.12f * s, y - 0.09f * s);
+    glVertex2f(x, y - 0.09f * s);
+    glEnd();
+
+    // base
+    glColor3f(0.7f, 0.72f, 0.76f);
+    glBegin(GL_QUADS);
+    glVertex2f(x - 0.02f * s, y - 0.09f * s);
+    glVertex2f(x + 0.14f * s, y - 0.09f * s);
+    glVertex2f(x + 0.10f * s, y - 0.13f * s);
+    glVertex2f(x + 0.02f * s, y - 0.13f * s);
+    glEnd();
+}
+
+void malaysianFlag(float x, float y, float s)
+{
+    float poleWidth = 0.02f * s;
+    float poleHeight = 0.95f * s;
+
+    // pole
+    glColor3f(0.70f, 0.70f, 0.72f);
+    glBegin(GL_QUADS);
+    glVertex2f(x, y);
+    glVertex2f(x + poleWidth, y);
+    glVertex2f(x + poleWidth, y + poleHeight);
+    glVertex2f(x, y + poleHeight);
+    glEnd();
+
+    // flag size
+    float fx = x + poleWidth;
+    float fy = y + 0.78f * s;
+    float fw = 0.26f * s;
+    float fh = 0.16f * s;
+
+    int parts = 12;
+    float stripW = fw / parts;
+
+    // stripes
+    for (int j = 0; j < 14; j++)
+    {
+        if (j % 2 == 0)
+            glColor3f(0.80f, 0.10f, 0.10f);
+        else
+            glColor3f(1.0f, 1.0f, 1.0f);
+
+        float topBase = fy + fh - j * (fh / 14.0f);
+        float bottomBase = fy + fh - (j + 1) * (fh / 14.0f);
+
+        glBegin(GL_QUAD_STRIP);
+        for (int i = 0; i <= parts; i++)
+        {
+            float xx = fx + i * stripW;
+            float wave = sin(flagWave + i * 0.5f) * 0.01f * s;
+
+            glVertex2f(xx, topBase + wave);
+            glVertex2f(xx, bottomBase + wave);
+        }
+        glEnd();
+    }
+
+    // blue canton
+    glColor3f(0.00f, 0.20f, 0.55f);
+    glBegin(GL_QUAD_STRIP);
+    for (int i = 0; i <= parts / 2; i++)
+    {
+        float xx = fx + i * stripW;
+        float wave = sin(flagWave + i * 0.5f) * 0.01f * s;
+
+        glVertex2f(xx, fy + fh + wave);
+        glVertex2f(xx, fy + fh * 0.5f + wave);
+    }
+    glEnd();
+
+    // crescent
+    glColor3f(1.0f, 0.85f, 0.10f);
+    circle(fx + fw * 0.18f, fy + fh * 0.76f, 0.035f * s, 0.035f * s);
+
+    glColor3f(0.00f, 0.20f, 0.55f);
+    circle(fx + fw * 0.195f, fy + fh * 0.76f, 0.028f * s, 0.028f * s);
+
+    // star
+    glColor3f(1.0f, 0.85f, 0.10f);
+    glBegin(GL_POLYGON);
+    for (int i = 0; i < 28; i++)
+    {
+        float ang = i * PI / 14.0f;
+        float r = (i % 2 == 0) ? 0.020f * s : 0.009f * s;
+        glVertex2f(fx + fw * 0.30f + r * cos(ang), fy + fh * 0.76f + r * sin(ang));
+    }
+    glEnd();
+}
+
+void crane(float x, float y, float s)
+{
+    // main tower
+    glColor3f(1.0f, 0.84f, 0.0f);
+    glBegin(GL_QUADS);
+    glVertex2f(x, y);
+    glVertex2f(x + 0.05f * s, y);
+    glVertex2f(x + 0.05f * s, y + 0.80f * s);
+    glVertex2f(x, y + 0.80f * s);
+    glEnd();
+
+    // tower outline
+    glColor3f(0.81f, 0.71f, 0.23f);
+    glLineWidth(2.0f);
+    glBegin(GL_LINE_LOOP);
+    glVertex2f(x, y);
+    glVertex2f(x + 0.05f * s, y);
+    glVertex2f(x + 0.05f * s, y + 0.80f * s);
+    glVertex2f(x, y + 0.80f * s);
+    glEnd();
+
+    // tower truss
+    glBegin(GL_LINES);
+    for (float yy = y; yy < y + 0.75f * s; yy += 0.08f * s)
+    {
+        glVertex2f(x, yy);
+        glVertex2f(x + 0.05f * s, yy + 0.08f * s);
+
+        glVertex2f(x + 0.05f * s, yy);
+        glVertex2f(x, yy + 0.08f * s);
+    }
+    glEnd();
+
+    // main jib (right side)
+    glColor3f(1.0f, 0.84f, 0.0f);
+    glBegin(GL_QUADS);
+    glVertex2f(x + 0.05f * s, y + 0.70f * s);
+    glVertex2f(x + 0.42f * s, y + 0.70f * s);
+    glVertex2f(x + 0.42f * s, y + 0.74f * s);
+    glVertex2f(x + 0.05f * s, y + 0.74f * s);
+    glEnd();
+
+    // jib outline
+    glColor3f(0.81f, 0.71f, 0.23f);
+    glBegin(GL_LINE_LOOP);
+    glVertex2f(x + 0.05f * s, y + 0.70f * s);
+    glVertex2f(x + 0.42f * s, y + 0.70f * s);
+    glVertex2f(x + 0.42f * s, y + 0.74f * s);
+    glVertex2f(x + 0.05f * s, y + 0.74f * s);
+    glEnd();
+
+    // jib truss
+    glBegin(GL_LINES);
+    for (float xx = x + 0.05f * s; xx < x + 0.38f * s; xx += 0.06f * s)
+    {
+        glVertex2f(xx, y + 0.70f * s);
+        glVertex2f(xx + 0.06f * s, y + 0.74f * s);
+
+        glVertex2f(xx, y + 0.74f * s);
+        glVertex2f(xx + 0.06f * s, y + 0.70f * s);
+    }
+    glEnd();
+
+    // counter jib (left side)
+    glColor3f(0.81f, 0.71f, 0.23f);
+    glBegin(GL_QUADS);
+    glVertex2f(x - 0.14f * s, y + 0.71f * s);
+    glVertex2f(x, y + 0.71f * s);
+    glVertex2f(x, y + 0.74f * s);
+    glVertex2f(x - 0.14f * s, y + 0.74f * s);
+    glEnd();
+
+    // counterweight
+    glColor3f(0.35f, 0.35f, 0.38f);
+    glBegin(GL_QUADS);
+    glVertex2f(x - 0.11f * s, y + 0.66f * s);
+    glVertex2f(x - 0.05f * s, y + 0.66f * s);
+    glVertex2f(x - 0.05f * s, y + 0.71f * s);
+    glVertex2f(x - 0.11f * s, y + 0.71f * s);
+    glEnd();
+
+    // top support
+    glColor3f(0.12f, 0.32f, 0.52f);
+    glBegin(GL_TRIANGLES);
+    glVertex2f(x + 0.015f * s, y + 0.80f * s);
+    glVertex2f(x + 0.035f * s, y + 0.80f * s);
+    glVertex2f(x + 0.025f * s, y + 0.95f * s);
+    glEnd();
+
+    // support cables
+    glColor3f(0.85f, 0.88f, 0.92f);
+    glLineWidth(1.5f);
+    glBegin(GL_LINES);
+    glVertex2f(x + 0.025f * s, y + 0.95f * s);
+    glVertex2f(x + 0.30f * s, y + 0.74f * s);
+
+    glVertex2f(x + 0.025f * s, y + 0.95f * s);
+    glVertex2f(x - 0.08f * s, y + 0.74f * s);
+    glEnd();
+
+    // hook cable
+    glColor3f(0.10f, 0.10f, 0.10f);
+    glLineWidth(2.0f);
+    glBegin(GL_LINES);
+    glVertex2f(x + 0.32f * s, y + 0.70f * s);
+    glVertex2f(x + 0.32f * s, y + 0.22f * s);
+    glEnd();
+
+    // hook
+    glBegin(GL_LINE_STRIP);
+    glVertex2f(x + 0.32f * s, y + 0.22f * s);
+    glVertex2f(x + 0.34f * s, y + 0.20f * s);
+    glVertex2f(x + 0.33f * s, y + 0.17f * s);
+    glEnd();
+
+    // hanging load
+    glColor3f(0.55f, 0.60f, 0.66f);
+    glBegin(GL_QUADS);
+    glVertex2f(x + 0.27f * s, y + 0.10f * s);
+    glVertex2f(x + 0.37f * s, y + 0.10f * s);
+    glVertex2f(x + 0.37f * s, y + 0.17f * s);
+    glVertex2f(x + 0.27f * s, y + 0.17f * s);
+    glEnd();
+
+    // small cable from hook to load
+    glColor3f(0.10f, 0.10f, 0.10f);
+    glBegin(GL_LINES);
+    glVertex2f(x + 0.32f * s, y + 0.17f * s);
+    glVertex2f(x + 0.32f * s, y + 0.10f * s);
+    glEnd();
+}
+
+void suitcase(float x, float y, float s)
+{
+    // body
+    glColor3f(0.30f, 0.18f, 0.10f);
+    glBegin(GL_QUADS);
+    glVertex2f(x, y);
+    glVertex2f(x + 0.14f * s, y);
+    glVertex2f(x + 0.14f * s, y - 0.10f * s);
+    glVertex2f(x, y - 0.10f * s);
+    glEnd();
+
+    // top flap
+    glColor3f(0.38f, 0.22f, 0.12f);
+    glBegin(GL_QUADS);
+    glVertex2f(x, y);
+    glVertex2f(x + 0.14f * s, y);
+    glVertex2f(x + 0.12f * s, y + 0.02f * s);
+    glVertex2f(x + 0.02f * s, y + 0.02f * s);
+    glEnd();
+
+    // handle
+    glColor3f(0.18f, 0.10f, 0.06f);
+    glLineWidth(3.0f);
+    glBegin(GL_LINE_STRIP);
+    glVertex2f(x + 0.05f * s, y + 0.02f * s);
+    glVertex2f(x + 0.05f * s, y + 0.05f * s);
+    glVertex2f(x + 0.09f * s, y + 0.05f * s);
+    glVertex2f(x + 0.09f * s, y + 0.02f * s);
+    glEnd();
+
+    // clasp
+    glColor3f(0.85f, 0.75f, 0.30f);
+    glBegin(GL_QUADS);
+    glVertex2f(x + 0.065f * s, y - 0.035f * s);
+    glVertex2f(x + 0.075f * s, y - 0.035f * s);
+    glVertex2f(x + 0.075f * s, y - 0.055f * s);
+    glVertex2f(x + 0.065f * s, y - 0.055f * s);
+    glEnd();
+}
+
+void helmet(float x, float y, float s)
+{
+    // dome
+    glColor3f(0.98f, 0.76f, 0.12f);
+    glBegin(GL_POLYGON);
+    for (int i = 0; i <= 180; i++)
+    {
+        float a = i * PI / 180.0f;
+        glVertex2f(x + 0.14f * s * cos(a), y + 0.10f * s * sin(a));
+    }
+    glEnd();
+
+    // brim
+    glBegin(GL_QUADS);
+    glColor3f(0.92f, 0.62f, 0.05f);
+    glVertex2f(x - 0.18f * s, y);
+    glVertex2f(x + 0.18f * s, y);
+    glVertex2f(x + 0.12f * s, y - 0.05f * s);
+    glVertex2f(x - 0.12f * s, y - 0.05f * s);
+    glEnd();
+}
+
+// WORKERS FUNCTION
+void worker(float x, float y, float bodyR, float bodyG, float bodyB)
+{
+    // head (skin tone)
+    glColor3f(1.0f, 0.84f, 0.72f);
+    circle(x, y + 0.23f, 0.05f, 0.06f);
+
+    // body
+    glBegin(GL_QUADS);
+    glColor3f(bodyR, bodyG, bodyB);
+    glVertex2f(x - 0.08f, y + 0.12f);
+    glVertex2f(x + 0.08f, y + 0.12f);
+    glVertex2f(x + 0.10f, y - 0.15f);
+    glVertex2f(x - 0.10f, y - 0.15f);
+    glEnd();
+
+    // arms (skin tone)
+    glLineWidth(8.0f);
+    glColor3f(1.0f, 0.84f, 0.72f);
+    glBegin(GL_LINES);
+    glVertex2f(x - 0.08f, y + 0.06f); glVertex2f(x - 0.15f, y - 0.02f);
+    glVertex2f(x + 0.08f, y + 0.06f); glVertex2f(x + 0.15f, y - 0.02f);
+    glEnd();
+
+    // legs
+    glLineWidth(6.0f);
+    glColor3f(0.15f, 0.22f, 0.38f);
+    glBegin(GL_LINES);
+    glVertex2f(x - 0.03f, y - 0.15f); glVertex2f(x - 0.06f, y - 0.35f);
+    glVertex2f(x + 0.03f, y - 0.15f); glVertex2f(x + 0.06f, y - 0.35f);
+    glEnd();
+
+    // feet
+    glBegin(GL_LINES);
+    glVertex2f(x - 0.08f, y - 0.35f); glVertex2f(x - 0.03f, y - 0.35f);
+    glVertex2f(x + 0.03f, y - 0.35f); glVertex2f(x + 0.08f, y - 0.35f);
+    glEnd();
+}
+
+// DISPLAY FUNCTION
+void display()
+{
+    glClear(GL_COLOR_BUFFER_BIT); // Clear the color buffer
+    glLoadIdentity(); // Used to load the identity matrix to reset our drawing locations
+
+    sky();
+
+    glPushMatrix();
+    glTranslatef(cloudOffset, 0.0f, 0.0f);
+
+    cloud(-0.98f, 0.68f, 1.2f);
+    cloud(-0.82f, 0.54f, 0.9f);
+    cloud(0.56f, 0.50f, 1.2f);
+    cloud(0.78f, 0.62f, 0.9f);
+
+    glPopMatrix();
+
+    banner();
+
+    firework(-0.28f, 0.34f, 0.11f, 0.93f, 0.82f, 0.30f);
+    firework(0.01f, 0.40f, 0.12f, 0.93f, 0.82f, 0.30f);
+    firework(0.28f, 0.30f, 0.10f, 0.93f, 0.82f, 0.30f);
+    firework(-0.50f, 0.18f, 0.08f, 0.95f, 0.88f, 0.55f);
+    firework(0.50f, 0.18f, 0.08f, 0.95f, 0.88f, 0.55f);
+
+    skyline();
+    ground();
+
+    worker(-0.42f, -0.26f, 1.0f, 0.0f, 0.5f);
+    worker(0.00f, -0.24f, 0.44f, 0.18f, 0.66f);
+    worker(0.40f, -0.26f, 0.0f, 1.0f, 1.0f);
+
+    hammer(-0.64f, -0.07f, 1.0f);
+    laptop(0.48f, -0.17f, 1.0f);
+    malaysianFlag(0.67f, -0.50f, 1.0f);
+    crane(-0.85f, -0.50f, 0.9f);
+    suitcase(-0.21f, -0.30f, 0.9f);
+    helmet(-0.42f, -0.001f, 0.4f);
+
+    glutSwapBuffers();
+}
+
+// INIT FUNCTION
+void init()
+{
+    glClearColor(1.0f, 1.0f, 1.0f, 1.0f); // Sets the background of window to white
+
+    glMatrixMode(GL_PROJECTION); // Uses the projection matrix
+    glLoadIdentity();
+    gluOrtho2D(-1.0, 1.0, -1.0, 1.0);
+
+    glMatrixMode(GL_MODELVIEW); // Uses the modelview matrix
+}
+
+// MAIN FUNCTION
+int main(int argc, char** argv)
+{
+    glutInit(&argc, argv);
+    glutIdleFunc(animate);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
+    glutInitWindowSize(1000, 800);
+    glutInitWindowPosition(100, 50);
+    glutCreateWindow("Labour Day Poster");
+
+    init();
+    glutDisplayFunc(display);
+    glutMainLoop();
+
+    return 0;
+}
